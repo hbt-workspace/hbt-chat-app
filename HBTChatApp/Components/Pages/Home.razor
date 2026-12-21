@@ -1,0 +1,370 @@
+﻿@page "/"
+@using HBTChatApp.Models
+@using HBTChatApp.Services
+@implements IDisposable
+@inject EmployeeRegistrationService RegistrationService
+@inject ChatService ChatService
+@inject ChatHubService ChatHubService
+@inject IJSRuntime JS
+
+<div class="hbt-chat-shell">
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center align-items-center h-100">
+            <div class="spinner-border text-success"></div>
+            <span class="ms-3">Loading HBT Chat...</span>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger m-3">
+            @errorMessage
+        </div>
+    }
+    else
+    {
+        <div class="chat-layout">
+
+            <!-- LEFT SIDEBAR -->
+            <aside class="chat-sidebar @(selectedEmployee != null ? "mobile-hidden" : "")">
+
+                <div class="sidebar-header">
+                    <div class="current-user mt-3">
+                        <div class="user-avatar">
+                            @GetInitials(currentUser?.UserName)
+                        </div>
+
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="fw-semibold text-truncate">
+                                @currentUser?.UserName
+                            </div>
+                            <small class="text-muted">My account</small>
+                        </div>
+
+                        <span class="online-dot"></span>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="search-container">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            &#128269;
+                        </span>
+                        <input type="text" class="form-control bg-light border-0" placeholder="Search employees..."
+                               @bind="searchText" @bind:event="oninput" />
+                    </div>
+                </div>
+
+                <!-- Employee list -->
+                <div class="employee-list">
+
+                    <div class="px-3 py-2">
+                        <small class="text-uppercase text-muted fw-semibold">
+                            Employees
+                        </small>
+                    </div>
+
+                    @if (FilteredEmployees.Count == 0)
+                    {
+                        <div class="text-center text-muted p-4">
+                            No employees found.
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var employee in FilteredEmployees)
+                        {
+                            <button type="button" class="employee-item @(selectedEmployee?.Id == employee.Id ? "active" : "")"
+                                    @onclick="() => SelectEmployee(employee)">
+
+                                <div class="user-avatar employee-avatar">
+                                    @GetInitials(employee.UserName)
+                                </div>
+
+                                <div class="employee-details">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="employee-name">
+                                            @employee.UserName
+                                        </span>
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Click to start chatting
+                                    </small>
+                                </div>
+
+                            </button>
+                        }
+                    }
+
+                </div>
+
+                <div class="sidebar-footer">
+                    <small class="text-muted">
+                        HBT Internal Chat
+                    </small>
+                </div>
+
+            </aside>
+
+            <!-- RIGHT CHAT AREA -->
+            <main class="chat-main @(selectedEmployee == null ? "mobile-hidden" : "")">
+
+                @if (selectedEmployee == null)
+                {
+                    <div class="empty-chat">
+                        <div class="empty-chat-icon">
+                            &#128172;
+                        </div>
+
+                        <h4>Welcome to HBT Chat</h4>
+
+                        <p class="text-muted text-center">
+                            Select an employee from the left to start a conversation.
+                        </p>
+                    </div>
+                }
+                else
+                {
+                    <!-- Chat Header -->
+                    <div class="chat-header">
+
+                        <button class="btn btn-light back-button" @onclick="GoBackToEmployees">
+                            &#8592;
+                        </button>
+
+                        <div class="user-avatar">
+                            @GetInitials(selectedEmployee.UserName)
+                        </div>
+
+                        <div class="ms-2">
+                            <div class="fw-semibold">
+                                @selectedEmployee.UserName
+                            </div>
+                            <small class="text-muted">
+                                Employee
+                            </small>
+                        </div>
+
+                    </div>
+
+                    <!-- Messages -->
+                    <div class="chat-message-area" @ref="messageArea">
+
+                        @if (isChatLoading)
+                        {
+                            <div class="text-center text-muted p-3">
+                                Loading messages...
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var message in messages)
+                            {
+                                <div class="message-row @(message.SentBy == currentUser?.Id ? "message-mine" : "message-other")">
+                                    <div class="message-bubble">
+                                        <div>@message.Message</div>
+
+                                        <div class="message-time">
+                                            @message.CreatedOn.ToLocalTime().ToString("hh:mm tt")
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        @if (!string.IsNullOrEmpty(chatErrorMessage))
+                        {
+                            <div class="alert alert-danger">
+                                @chatErrorMessage
+                            </div>
+                        }
+
+                    </div>
+
+                    <!-- Message Input -->
+                    <form class="message-composer" @onsubmit="SendMessage" @onsubmit:preventDefault>
+
+                        <input type="text" class="form-control" placeholder="Type a message..." @bind="messageText"
+                               @bind:event="oninput" />
+
+                        <button type="submit" class="btn send-button" disabled="@string.IsNullOrWhiteSpace(messageText)">
+                            Send &#10148;
+                        </button>
+
+                    </form>
+                }
+
+            </main>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    private UserModel? currentUser;
+    private UserModel? selectedEmployee;
+
+    private List<UserModel> employees = new();
+    private List<ChatMessageModel> messages = new();
+    private bool isChatLoading = false;
+    private string chatErrorMessage = string.Empty;
+    private string searchText = string.Empty;
+    private string messageText = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private bool isLoading = true;
+    private bool shouldScrollToBottom = false;
+    private ElementReference messageArea;
+
+    private List<UserModel> FilteredEmployees =>
+        employees
+            .Where(x => x.UserName.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            currentUser = await RegistrationService.RegisterCurrentEmployeeAsync();
+
+            ChatHubService.MessageReceived += HandleMessageReceived;
+            try
+            {
+                await ChatHubService.ConnectAsync(currentUser.Id);
+            }
+            catch (Exception ex)
+            {
+                chatErrorMessage = $"Real-time connection failed: {ex.Message}";
+            }
+
+            if (!currentUser.IsActive)
+            {
+                errorMessage = "Your employee account is inactive.";
+                return;
+            }
+
+            employees = await RegistrationService.GetEmployeesAsync(currentUser.Id);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void HandleMessageReceived(ChatMessageModel message)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (currentUser == null || selectedEmployee == null)
+                return;
+
+            // Only add messages belonging to the currently open conversation.
+            if (message.SentBy == selectedEmployee.Id &&
+                message.SentTO == currentUser.Id)
+            {
+                messages.Add(message);
+                StateHasChanged();
+                shouldScrollToBottom = true;
+            }
+        });
+    }
+
+    private async Task SelectEmployee(UserModel employee)
+    {
+        selectedEmployee = employee;
+        messageText = string.Empty;
+        chatErrorMessage = string.Empty;
+        messages.Clear();
+
+        try
+        {
+            isChatLoading = true;
+            messages = await ChatService.GetConversationAsync(currentUser!.Id, selectedEmployee.Id);
+
+            shouldScrollToBottom = true;
+        }
+        catch (Exception ex)
+        {
+            chatErrorMessage = ex.Message;
+        }
+        finally
+        {
+            isChatLoading = false;
+        }
+    }
+    private void GoBackToEmployees()
+    {
+        selectedEmployee = null;
+    }
+
+    private async Task SendMessage()
+    {
+        if (string.IsNullOrWhiteSpace(messageText) ||
+            currentUser == null ||
+            selectedEmployee == null)
+        {
+            return;
+        }
+
+        var text = messageText.Trim();
+
+        try
+        {
+            chatErrorMessage = string.Empty;
+
+            var request = new SendMessageRequestModel
+            {
+                SentBy = currentUser.Id,
+                SentTo = selectedEmployee.Id,
+                Message = text
+            };
+
+            var sentMessage = await ChatService.SendMessageAsync(request);
+
+            messages.Add(sentMessage);
+
+            shouldScrollToBottom = true;
+
+            messageText = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            chatErrorMessage = ex.Message;
+        }
+    }
+
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
+        return name.Length >= 2
+            ? name[..2].ToUpper()
+            : name.ToUpper();
+    }
+
+    public void Dispose()
+    {
+        ChatHubService.MessageReceived -= HandleMessageReceived;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldScrollToBottom)
+        {
+            shouldScrollToBottom = false;
+            await JS.InvokeVoidAsync("scrollChatToBottom", messageArea
+            );
+        }
+    }
+}

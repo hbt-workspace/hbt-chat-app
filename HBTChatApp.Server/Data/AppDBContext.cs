@@ -1,0 +1,31 @@
+using HBTChatApp.Server.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace HBTChatApp.Server.Data;
+
+public class AppDBContext : DbContext
+{
+    public AppDBContext(DbContextOptions<AppDBContext> options) : base(options)
+    {
+    }
+
+    public DbSet<UserModel> Users { get; set; }
+    public DbSet<ChatingMessagesModel> ChatMessages { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ChatingMessagesModel>()
+            .HasOne<UserModel>()
+            .WithMany()
+            .HasForeignKey(x => x.SentBy)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ChatingMessagesModel>()
+            .HasOne<UserModel>()
+            .WithMany()
+            .HasForeignKey(x => x.SentTO)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

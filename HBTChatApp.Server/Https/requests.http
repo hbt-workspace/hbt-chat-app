@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:5275
+
+### Automatically register Windows user
+POST {{baseUrl}}/api/users/register?userName=Maaz
+Accept: application/json
+
+### Get all employees except current employee
+GET {{baseUrl}}/api/users?currentUserId=3
+Accept: application/json
+
+### Send Message
+POST {{baseUrl}}/api/messages/send
+Content-Type: application/json
+
+{
+   "sentBy": 2,
+    "sentTo": 1,
+    "message": "Hello! I received your message."
+}
+
+### Get Conversation
+GET {{baseUrl}}/api/messages?currentUserId=1&otherUserId=2
