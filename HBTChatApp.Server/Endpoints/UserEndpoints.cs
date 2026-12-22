@@ -12,6 +12,8 @@ public static class UserEndpoints
     {
         var users = app.MapGroup("/api/users");
 
+        #region Register User
+
         // Post : api/users/register
         users.MapPost("/register", async (string userName, AppDBContext db) =>
         {
@@ -20,9 +22,7 @@ public static class UserEndpoints
 
             userName = userName.Trim();
 
-            var user = await db.Users.FirstOrDefaultAsync(
-                x => x.UserName == userName && !x.IsDeleted
-            );
+            var user = await db.Users.FirstOrDefaultAsync(x => x.UserName == userName && !x.IsDeleted);
 
             if (user == null)
             {
@@ -47,6 +47,10 @@ public static class UserEndpoints
             });
         });
 
+        #endregion
+
+        #region Get Employees
+
         // Get : api/users/register
         users.MapGet("/", async (int currentUserId, AppDBContext db) =>
         {
@@ -62,5 +66,7 @@ public static class UserEndpoints
 
             return Results.Ok(employees);
         });
+
+        #endregion
     }
 }

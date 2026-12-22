@@ -2,7 +2,7 @@ namespace HBTChatApp.Models
 {
     public class BaseModel
     {
-        #region Data Model Properties
+        #region View Model Properties
         
         public bool IsDeleted { get; set; }
         public int CreatedBy { get; set; }

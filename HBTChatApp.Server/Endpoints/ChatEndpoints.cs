@@ -14,6 +14,8 @@ public static class ChatEndpoints
     {
         var messages = app.MapGroup("/api/messages");
 
+        #region Send Message
+
         // api/messages/send 
         // Send a text message
         messages.MapPost("/send", async (SendMessageRequestDto requestdto, AppDBContext db,
@@ -67,6 +69,10 @@ public static class ChatEndpoints
 
         });
 
+        #endregion
+
+        #region Get Conversation
+
         // api/messages?currentUserId=1&otherUserId=2
         // Get conversation history
         messages.MapGet("/", async (int currentUserId, int otherUserId, AppDBContext db) =>
@@ -95,5 +101,7 @@ public static class ChatEndpoints
 
             return Results.Ok(conversation);
         });
+
+        #endregion
     }
 }

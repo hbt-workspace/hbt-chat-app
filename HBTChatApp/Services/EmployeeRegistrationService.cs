@@ -5,12 +5,18 @@ namespace HBTChatApp.Services;
 
 public class EmployeeRegistrationService
 {
+    #region Fields and Constructor
+
     private readonly HttpClient _httpClient;
 
     public EmployeeRegistrationService(HttpClient httpClient)
     {
         _httpClient = httpClient;
     }
+
+    #endregion
+
+    #region Employee Registration
 
     public async Task<UserModel> RegisterCurrentEmployeeAsync()
     {
@@ -20,9 +26,8 @@ public class EmployeeRegistrationService
         }
 
         string windowsUserName = Environment.UserName;
-
-        var response = await _httpClient.PostAsync($"api/users/register?userName={Uri.EscapeDataString(windowsUserName)}", null
-        );
+        
+        var response = await _httpClient.PostAsync($"api/users/register?userName={Uri.EscapeDataString(windowsUserName)}", null);
 
         response.EnsureSuccessStatusCode();
 
@@ -30,6 +35,22 @@ public class EmployeeRegistrationService
 
         return user ?? throw new Exception("Unable to retrieve employee information.");
     }
+
+    #endregion
+
+    // public async Task<UserModel> RegisterCurrentEmployeeAsync(string? testUserName = null)
+    // {
+    //     string windowsUserName = string.IsNullOrWhiteSpace(testUserName)
+    //         ? Environment.UserName : testUserName.Trim();
+
+    //     var response = await _httpClient.PostAsync($"api/users/register?userName={Uri.EscapeDataString(windowsUserName)}", null);
+
+    //     response.EnsureSuccessStatusCode();
+    //     var user = await response.Content.ReadFromJsonAsync<UserModel>();
+    //     return user ?? throw new Exception("Unable to retrieve employee information.");
+    // }
+
+    #region Get Employees
 
     public async Task<List<UserModel>> GetEmployeesAsync(int currentUserId)
     {
@@ -39,4 +60,6 @@ public class EmployeeRegistrationService
 
         return employees ?? new List<UserModel>();
     }
+
+    #endregion
 }

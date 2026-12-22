@@ -5,6 +5,8 @@ namespace HBTChatApp.Services;
 
 public class ChatService
 {
+    #region Field and Constructor
+
     private readonly HttpClient _httpClient;
 
     public ChatService(HttpClient httpClient)
@@ -12,7 +14,10 @@ public class ChatService
         _httpClient = httpClient;
     }
 
-    // Send a text message
+    #endregion
+
+    #region Send Message
+
     public async Task<ChatMessageModel> SendMessageAsync(SendMessageRequestModel request)
     {
         var response = await _httpClient.PostAsJsonAsync("api/messages/send", request);
@@ -24,13 +29,17 @@ public class ChatService
         return message ?? throw new Exception("Unable to send message.");
     }
 
-    // Get conversation history
+    #endregion
+
+    #region Get conversation history
+
     public async Task<List<ChatMessageModel>> GetConversationAsync(int currentUserId, int otherUserId)
     {
-        var messages = await _httpClient.GetFromJsonAsync<
-            List<ChatMessageModel>>($"api/messages?currentUserId={currentUserId}&otherUserId={otherUserId}"
-        );
+        var messages = await _httpClient.GetFromJsonAsync<List<ChatMessageModel>>
+                ($"api/messages?currentUserId={currentUserId}&otherUserId={otherUserId}");
 
         return messages ?? new List<ChatMessageModel>();
     }
+
+    #endregion
 }

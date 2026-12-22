@@ -5,12 +5,22 @@ namespace HBTChatApp.Server.Data;
 
 public class AppDBContext : DbContext
 {
+    #region Constructor
+
     public AppDBContext(DbContextOptions<AppDBContext> options) : base(options)
     {
     }
 
+    #endregion
+
+    #region DbSets
+
     public DbSet<UserModel> Users { get; set; }
     public DbSet<ChatingMessagesModel> ChatMessages { get; set; }
+
+    #endregion
+
+    #region Model Configuration
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,4 +38,6 @@ public class AppDBContext : DbContext
             .HasForeignKey(x => x.SentTO)
             .OnDelete(DeleteBehavior.Restrict);
     }
+
+    #endregion
 }

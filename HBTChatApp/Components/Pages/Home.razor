@@ -115,12 +115,8 @@
                 @if (selectedEmployee == null)
                 {
                     <div class="empty-chat">
-                        <div class="empty-chat-icon">
-                            &#128172;
-                        </div>
-
+                        <div class="empty-chat-icon">&#128172;</div>
                         <h4>Welcome to HBT Chat</h4>
-
                         <p class="text-muted text-center">
                             Select an employee from the left to start a conversation.
                         </p>
@@ -135,17 +131,11 @@
                             &#8592;
                         </button>
 
-                        <div class="user-avatar">
-                            @GetInitials(selectedEmployee.UserName)
-                        </div>
+                        <div class="user-avatar">@GetInitials(selectedEmployee.UserName)</div>
 
                         <div class="ms-2">
-                            <div class="fw-semibold">
-                                @selectedEmployee.UserName
-                            </div>
-                            <small class="text-muted">
-                                Employee
-                            </small>
+                            <div class="fw-semibold">@selectedEmployee.UserName</div>
+                            <small class="text-muted">Employee</small>
                         </div>
 
                     </div>
@@ -155,14 +145,24 @@
 
                         @if (isChatLoading)
                         {
-                            <div class="text-center text-muted p-3">
-                                Loading messages...
-                            </div>
+                            <div class="text-center text-muted p-3">Loading messages...</div>
                         }
                         else
                         {
-                            @foreach (var message in messages)
+                            @for (int i = 0; i < messages.Count; i++)
                             {
+                                var message = messages[i];
+                                var messageDate = message.CreatedOn.ToLocalTime().Date;
+
+                                // Show date separator for the first message or when date changes.
+                                if (i == 0 ||
+                                    messageDate != messages[i - 1].CreatedOn.ToLocalTime().Date)
+                                {
+                                    <div class="date-separator">
+                                        <span>@GetDateSeparatorText(messageDate)</span>
+                                    </div>
+                                }
+
                                 <div class="message-row @(message.SentBy == currentUser?.Id ? "message-mine" : "message-other")">
                                     <div class="message-bubble">
                                         <div>@message.Message</div>
@@ -177,9 +177,7 @@
 
                         @if (!string.IsNullOrEmpty(chatErrorMessage))
                         {
-                            <div class="alert alert-danger">
-                                @chatErrorMessage
-                            </div>
+                            <div class="alert alert-danger">@chatErrorMessage</div>
                         }
 
                     </div>
@@ -205,9 +203,9 @@
 </div>
 
 @code {
+    #region Fields
     private UserModel? currentUser;
     private UserModel? selectedEmployee;
-
     private List<UserModel> employees = new();
     private List<ChatMessageModel> messages = new();
     private bool isChatLoading = false;
@@ -215,23 +213,27 @@
     private string searchText = string.Empty;
     private string messageText = string.Empty;
     private string errorMessage = string.Empty;
-
     private bool isLoading = true;
     private bool shouldScrollToBottom = false;
     private ElementReference messageArea;
-
     private List<UserModel> FilteredEmployees =>
         employees
-            .Where(x => x.UserName.Contains(
-                searchText,
-                StringComparison.OrdinalIgnoreCase))
+            .Where(x => x.UserName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+    #endregion
+
+    #region Initialization
+
+    // Initializes the chat application, registers user, connects to SignalR, and loads employees.
     protected override async Task OnInitializedAsync()
     {
         try
         {
             currentUser = await RegistrationService.RegisterCurrentEmployeeAsync();
+
+            @* var testUserName = Environment.GetEnvironmentVariable("HBT_TEST_USERNAME");
+            currentUser = await RegistrationService.RegisterCurrentEmployeeAsync(testUserName); *@
 
             ChatHubService.MessageReceived += HandleMessageReceived;
             try
@@ -261,9 +263,14 @@
         }
     }
 
+    #endregion
+
+    #region SignalR
+
+    // Handles incoming SignalR messages and updates the currently open conversation.
     private void HandleMessageReceived(ChatMessageModel message)
     {
-        _ = InvokeAsync(async () =>
+        _ = InvokeAsync(() =>
         {
             if (currentUser == null || selectedEmployee == null)
                 return;
@@ -279,6 +286,11 @@
         });
     }
 
+    #endregion
+
+    #region Employee Selection
+
+    // Selects an employee and loads the conversation history.
     private async Task SelectEmployee(UserModel employee)
     {
         selectedEmployee = employee;
@@ -302,16 +314,21 @@
             isChatLoading = false;
         }
     }
+
+    // Navigates back to the employee list and closes the current conversation.
     private void GoBackToEmployees()
     {
         selectedEmployee = null;
     }
 
+    #endregion
+
+    #region Message Handling
+
+    // Validates and sends a message to the selected employee.
     private async Task SendMessage()
     {
-        if (string.IsNullOrWhiteSpace(messageText) ||
-            currentUser == null ||
-            selectedEmployee == null)
+        if (string.IsNullOrWhiteSpace(messageText) || currentUser == null || selectedEmployee == null)
         {
             return;
         }
@@ -332,9 +349,7 @@
             var sentMessage = await ChatService.SendMessageAsync(request);
 
             messages.Add(sentMessage);
-
             shouldScrollToBottom = true;
-
             messageText = string.Empty;
         }
         catch (Exception ex)
@@ -343,28 +358,54 @@
         }
     }
 
+    #endregion
+
+    #region UI Helpers
+
+    // Generates uppercase initials from the user's name for the profile avatar.
     private string GetInitials(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
             return "?";
 
-        return name.Length >= 2
-            ? name[..2].ToUpper()
-            : name.ToUpper();
+        return name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
     }
 
-    public void Dispose()
+    // Function for Today, Yesterday, chat date separator.
+    private string GetDateSeparatorText(DateTime date)
     {
-        ChatHubService.MessageReceived -= HandleMessageReceived;
+        if (date == DateTime.Today)
+            return "Today";
+
+        if (date == DateTime.Today.AddDays(-1))
+            return "Yesterday";
+
+        return date.ToString("dd MMMM yyyy");
     }
 
+    #endregion
+
+    #region Auto Scroll
+
+    // Automatically scrolls the chat message.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (shouldScrollToBottom)
         {
             shouldScrollToBottom = false;
-            await JS.InvokeVoidAsync("scrollChatToBottom", messageArea
-            );
+            await JS.InvokeVoidAsync("scrollChatToBottom", messageArea);
         }
     }
+
+    #endregion
+
+    #region Dispose
+
+    // Unsubscribes from SignalR events when the component is disposed.
+    public void Dispose()
+    {
+        ChatHubService.MessageReceived -= HandleMessageReceived;
+    }
+
+    #endregion
 }

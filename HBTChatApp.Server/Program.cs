@@ -15,9 +15,12 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Map endpoints
+#region  Map endpoints
+
 app.MapUserEndpoints();
 app.MapChatEndpoints();
 app.MapHub<ChatHub>("/hubs/chat");
+
+#endregion 
 
 app.Run();

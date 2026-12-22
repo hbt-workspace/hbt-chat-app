@@ -2,7 +2,7 @@ namespace HBTChatApp.Models
 {
     public class UserModel : BaseModel
     {
-        #region Data Model Properties
+        #region View Model Properties
 
         public int Id { get; set; }
         public string UserName { get; set; } = string.Empty;
