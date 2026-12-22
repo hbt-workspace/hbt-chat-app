@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using HBTChatApp.Services;
+using Microsoft.Extensions.Configuration;
 
 namespace HBTChatApp;
 
@@ -17,11 +18,26 @@ public static class MauiProgram
 
 		builder.Services.AddMauiBlazorWebView();
 
-		// API Configuration
+		#region API Configuration
+
+		using var configStream = FileSystem
+			.OpenAppPackageFileAsync("appsettings.json")
+			.GetAwaiter()
+			.GetResult();
+
+		builder.Configuration.AddJsonStream(configStream);
+
+		var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+
+		if (string.IsNullOrWhiteSpace(apiBaseUrl))
+			throw new InvalidOperationException("API BaseUrl is missing from appsettings.json.");
+
 		builder.Services.AddSingleton(new HttpClient
 		{
-			BaseAddress = new Uri("http://localhost:5275/")
+			BaseAddress = new Uri(apiBaseUrl)
 		});
+
+		#endregion
 
 		// Services
 		builder.Services.AddSingleton<EmployeeRegistrationService>();
