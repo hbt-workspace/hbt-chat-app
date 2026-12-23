@@ -2,12 +2,15 @@ using HBTChatApp.Models;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace HBTChatApp.Services;
+
 public class ChatHubService : IAsyncDisposable
 {
     #region Fields and Constructor
 
     private readonly HubConnection _connection;
     public event Action<ChatMessageModel>? MessageReceived;
+    public event Action<int, bool>? UserStatusChanged;
+    public HashSet<int> OnlineUsers { get; } = new();
     private int _userId;                                            // NEW
     public string LastError { get; private set; } = "";             // NEW
     public string Status => $"{_connection.State} | user {_userId} | {_hubUrl} {LastError}";   // NEW
@@ -15,7 +18,7 @@ public class ChatHubService : IAsyncDisposable
 
     public ChatHubService(HttpClient httpClient)
     {
-        var hubUrl = new Uri(httpClient.BaseAddress!,"hubs/chat");
+        var hubUrl = new Uri(httpClient.BaseAddress!, "hubs/chat");
         _hubUrl = hubUrl.ToString();
 
         _connection = new HubConnectionBuilder()
@@ -23,7 +26,7 @@ public class ChatHubService : IAsyncDisposable
             .WithAutomaticReconnect()
             .Build();
 
-        _connection.On<ChatMessageModel>("ReceiveMessage",message =>
+        _connection.On<ChatMessageModel>("ReceiveMessage", message =>
             {
                 MessageReceived?.Invoke(message);
             }
@@ -35,6 +38,19 @@ public class ChatHubService : IAsyncDisposable
             if (_userId != 0)
                 await _connection.InvokeAsync("JoinUser", _userId);
         };
+
+        _connection.On<int, bool>("UserStatusChanged", (userId, isOnline) =>
+        {
+            if (isOnline)
+            {
+                OnlineUsers.Add(userId);
+            }
+            else
+            {
+                OnlineUsers.Remove(userId);
+            }
+        UserStatusChanged?.Invoke(userId, isOnline);
+        });
     }
 
     #endregion
@@ -47,11 +63,11 @@ public class ChatHubService : IAsyncDisposable
         try
         {
             if (_connection.State == HubConnectionState.Disconnected)
-        {
-            await _connection.StartAsync();
-        }
-        await _connection.InvokeAsync("JoinUser", userId);
-        LastError = "";
+            {
+                await _connection.StartAsync();
+            }
+            await _connection.InvokeAsync("JoinUser", userId);
+            LastError = "";
         }
         catch (Exception ex)
         {
@@ -60,6 +76,11 @@ public class ChatHubService : IAsyncDisposable
         }
     }
 
+    public async Task<List<int>> GetOnlineUsersAsync()
+    {
+        return await _connection.InvokeAsync<List<int>>("GetOnlineUsers");
+    }
+    
     #endregion
 
     #region Dispose

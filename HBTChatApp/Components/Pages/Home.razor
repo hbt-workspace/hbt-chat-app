@@ -41,8 +41,6 @@
                             </div>
                             <small class="text-muted">My account</small>
                         </div>
-
-                        <span class="online-dot"></span>
                     </div>
                 </div>
 
@@ -135,7 +133,11 @@
 
                         <div class="ms-2">
                             <div class="fw-semibold">@selectedEmployee.UserName</div>
-                            <small class="text-muted">Employee-@ChatHubService.Status</small>
+                            <small class="text-muted">
+                                <span
+                                class="status-dot @(ChatHubService.OnlineUsers.Contains(selectedEmployee.Id) ? "online" : "offline")"></span>
+                                @(ChatHubService.OnlineUsers.Contains(selectedEmployee.Id) ? "Online" : "Offline")
+                            </small>
                         </div>
 
                     </div>
@@ -236,9 +238,18 @@
             currentUser = await RegistrationService.RegisterCurrentEmployeeAsync(testUserName); *@
 
             ChatHubService.MessageReceived += HandleMessageReceived;
+            ChatHubService.UserStatusChanged += HandleUserStatusChanged;
             try
             {
                 await ChatHubService.ConnectAsync(currentUser.Id);
+                var onlineUsers = await ChatHubService.GetOnlineUsersAsync();
+
+                ChatHubService.OnlineUsers.Clear();
+
+                foreach (var userId in onlineUsers)
+                {
+                    ChatHubService.OnlineUsers.Add(userId);
+                }
             }
             catch (Exception ex)
             {
@@ -284,6 +295,11 @@
                 shouldScrollToBottom = true;
             }
         });
+    }
+
+    private void HandleUserStatusChanged(int userId, bool isOnline)
+    {
+        _ = InvokeAsync(StateHasChanged);
     }
 
     #endregion
@@ -405,6 +421,7 @@
     public void Dispose()
     {
         ChatHubService.MessageReceived -= HandleMessageReceived;
+        ChatHubService.UserStatusChanged -= HandleUserStatusChanged;
     }
 
     #endregion
