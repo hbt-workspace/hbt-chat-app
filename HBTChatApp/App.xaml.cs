@@ -1,10 +1,16 @@
-﻿namespace HBTChatApp;
+﻿using Microsoft.Maui.Controls.PlatformConfiguration;
+using Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;
 
-public partial class App : Application
+namespace HBTChatApp;
+
+public partial class App : Microsoft.Maui.Controls.Application
 {
 	public App()
 	{
 		InitializeComponent();
+
+		On<Microsoft.Maui.Controls.PlatformConfiguration.Android>()
+			.UseWindowSoftInputModeAdjust(WindowSoftInputModeAdjust.Resize);
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

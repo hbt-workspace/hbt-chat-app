@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="456" height="456" fill="#512BD4" />
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
+  <path fill="#A88765" d="M104 0H256V512H104C46.6 512 0 465.4 0 408V104C0 46.6 46.6 0 104 0Z"/>
+  <path fill="#92714F" d="M256 0H408C465.4 0 512 46.6 512 104V408C512 465.4 465.4 512 408 512H256Z"/>
+
+
+  <g transform="translate(51.2 51.6) scale(0.8)">
+  <path fill="#FFFFFF" d="M256 106C162.2 106 86 168.7 86 246C86 290 111 329.5 151 355.5L142 410L203 379C220 383.6 237.6 386 256 386Z"/>
+  <path fill="#F5F0E8" d="M256 106C349.900 106 426 168.7 426 246C426 323.3 349.900 386 256 386Z"/>
+  </g>
 </svg>

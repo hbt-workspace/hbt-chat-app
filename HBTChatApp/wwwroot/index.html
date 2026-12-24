@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>HBTChatApp</title>
     <base href="/" />
     <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
@@ -25,6 +27,33 @@
 
     <script src="_framework/blazor.webview.js" autostart="false"></script>
     <script>
+        // Adjust app height when Android keyboard opens or closes
+        (function () {
+            function updateAppHeight() {
+                const viewportHeight = window.visualViewport
+                    ? window.visualViewport.height
+                    : window.innerHeight;
+
+                document.documentElement.style.setProperty(
+                    '--app-height',
+                    `${viewportHeight}px`
+                );
+
+                const area = document.querySelector('.chat-message-area');
+                if (area) requestAnimationFrame(() => area.scrollTop = area.scrollHeight);
+            }
+
+            updateAppHeight();
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', updateAppHeight);
+                window.visualViewport.addEventListener('scroll', updateAppHeight);
+            }
+
+            window.addEventListener('resize', updateAppHeight);
+        })();
+
+        // Scroll chat to bottom
         window.scrollChatToBottom = (element) => {
             if (element) {
                 element.scrollTop = element.scrollHeight;
